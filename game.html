@@ -1,11 +1,8 @@
-<!DOCTYPE html>
-<html lang="ko">
+<!DOCTYPE html><html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Math Rush</title>
-
-<style>
+<title>Math Rush</title><style>
 @import url('https://fonts.googleapis.com/css2?family=Cute+Font&family=Jua&display=swap');
 body {
   font-size: 20px; /* 전체 글씨 약 +5pt */
@@ -78,60 +75,31 @@ button:hover { background: #95d5cc; }
   max-height: 400px;
   overflow-y: auto;
 }
-</style>
-</head>
-
-<body>
-
-<div class="game">
-
-<div id="startScreen">
+</style></head><body><div class="game"><div id="startScreen">
   <h1>🌿 Math Rush 🌿</h1>
-  <p>난이도 선택</p>
+  <p>난이도 선택</p><button onclick="setDifficulty('easy')">하</button> <button onclick="setDifficulty('medium')">중</button> <button onclick="setDifficulty('hard')">상</button>
 
-  <button onclick="setDifficulty('easy')">하</button>
-  <button onclick="setDifficulty('medium')">중</button>
-  <button onclick="setDifficulty('hard')">상</button>
+<button onclick="openRecordModal()">📊 기록</button>
 
-  <button onclick="openRecordModal()">📊 기록</button>
-</div>
-
-<div id="recordModal" class="modal hidden">
+</div><div id="recordModal" class="modal hidden">
   <div class="modal-content">
     <h3>📊 기록</h3>
-    <div id="recordList"></div>
+    <div id="recordList"></div><button onclick="closeRecordModal()">닫기</button>
 
-    <button onclick="closeRecordModal()">닫기</button>
   </div>
-</div>
-
-<div id="playScreen" class="hidden">
+</div><div id="playScreen" class="hidden">
   <div style="display:flex; justify-content:space-between; align-items:center; font-size:22px; font-weight:bold; margin-bottom:10px;">
   <div style="color:#1b4332;">⏱ <span id="time" style="font-size:28px;">60</span></div>
   <div style="color:#2d6a4f;">🏆 <span id="score">0</span></div>
-</div>
+</div>  <div id="question" class="question"></div>
+  <div id="choices" class="choices"></div>🔥 x<span id="combo">0</span> <br>✅ <span id="correctCount">0</span> | ❌ <span id="wrongCount">0</span>
 
-  <div id="question" class="question"></div>
-  <div id="choices" class="choices"></div>
-
-  🔥 x<span id="combo">0</span>
-<br>✅ <span id="correctCount">0</span> | ❌ <span id="wrongCount">0</span>
-</div>
-
-<div id="endScreen" class="hidden">
+</div><div id="endScreen" class="hidden">
   <h2>🎉 게임 종료 🎉</h2>
-  <p>점수: <span id="finalScore"></span></p>
+  <p>점수: <span id="finalScore"></span></p>  <div id="wrongReview" style="margin:10px 0; text-align:left;"></div>  <input id="nickname" placeholder="별명 입력">
+  <button onclick="saveRecord()">저장</button><button onclick="shareScore()">📤 점수 공유</button> <button onclick="location.reload()">다시하기</button>
 
-  <input id="nickname" placeholder="별명 입력">
-  <button onclick="saveRecord()">저장</button>
-
-  <button onclick="shareScore()">📤 점수 공유</button>
-  <button onclick="location.reload()">다시하기</button>
-</div>
-
-</div>
-
-<script>
+</div></div><script>
 let score = 0;
 let correctCount = 0;
 let wrongCount = 0;
@@ -140,6 +108,7 @@ let combo = 0;
 let correctAnswer;
 let timer;
 let difficulty = 'easy';
+let wrongList = []; // 틀린 문제 기록
 
 const correctSound = new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg');
 const wrongSound = new Audio('https://actions.google.com/sounds/v1/cartoon/boing.ogg');
@@ -214,6 +183,7 @@ function nextQuestion() {
 }
 
 function checkAnswer(button, answer) {
+  const questionText = document.getElementById('question').textContent;
   if (answer === correctAnswer) {
     correctCount++;
     score += 10 + combo * 2;
@@ -226,6 +196,7 @@ function checkAnswer(button, answer) {
     wrongCount++;
     wrongSound.play();
     button.classList.add('wrong');
+    wrongList.push({ question: questionText, correct: correctAnswer, user: answer });
   }
 
   document.getElementById('score').textContent = score;
@@ -243,6 +214,19 @@ function endGame() {
   document.getElementById('endScreen').classList.remove('hidden');
 
   document.getElementById('finalScore').textContent = score;
+
+  let review = document.getElementById('wrongReview');
+  review.innerHTML = '';
+
+  if (wrongList.length === 0) {
+    review.textContent = '🎯 모두 정답!';
+  } else {
+    wrongList.forEach(w => {
+      let div = document.createElement('div');
+      div.textContent = `❌ ${w.question} = ${w.user} (정답: ${w.correct})`;
+      review.appendChild(div);
+    });
+  }
 }
 
 function saveRecord() {
@@ -250,7 +234,8 @@ function saveRecord() {
 
   let records = JSON.parse(localStorage.getItem('mathRush')) || [];
 
-  records.push({ 
+  records.push({
+    difficulty, 
     name, 
     score, 
     correct: correctCount,
@@ -275,7 +260,7 @@ function openRecordModal() {
   } else {
     records.slice().reverse().forEach(r => {
       let div = document.createElement('div');
-      div.textContent = `${r.name} - ${r.score}점 (✅${r.correct || 0} / ❌${r.wrong || 0}) (${r.date})`;
+      div.textContent = `${r.name} - ${r.score}점 [${r.difficulty || 'easy'}] (✅${r.correct || 0} / ❌${r.wrong || 0}) (${r.date})`;
       list.appendChild(div);
     });
   }
@@ -301,7 +286,71 @@ function shareScore() {
     alert("점수가 복사됐어요! 친구에게 공유해보세요 😆");
   }
 }
-</script>
+// 🔥 Firebase 설정 (너가 만든 프로젝트 값으로 바꿔야 함)
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_ID",
+  appId: "YOUR_APP_ID"
+};
 
-</body>
+// Firebase 불러오기
+const script1 = document.createElement('script');
+script1.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js";
+document.head.appendChild(script1);
+
+const script2 = document.createElement('script');
+script2.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js";
+document.head.appendChild(script2);
+
+let db;
+
+script2.onload = () => {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+};
+
+// 🔥 기록 저장 (Firebase)
+function saveRecord() {
+  let name = document.getElementById('nickname').value || "익명";
+
+  db.collection("records").add({
+    name,
+    score,
+    correct: correctCount,
+    wrong: wrongCount,
+    date: new Date().toLocaleString()
+  }).then(() => {
+    alert("저장 완료!");
+    location.reload();
+  });
+}
+
+// 🔥 기록 불러오기 (Firebase)
+function openRecordModal() {
+  let list = document.getElementById('recordList');
+  list.innerHTML = "불러오는 중...";
+
+  db.collection("records").orderBy("score", "desc").get().then(snapshot => {
+    list.innerHTML = '';
+
+    if (snapshot.empty) {
+      list.textContent = "기록이 없습니다";
+      return;
+    }
+
+    snapshot.forEach(doc => {
+      let r = doc.data();
+      let div = document.createElement('div');
+      div.textContent = `${r.name} - ${r.score}점 (✅${r.correct} / ❌${r.wrong}) (${r.date})`;
+      list.appendChild(div);
+    });
+
+    document.getElementById('recordModal').classList.remove('hidden');
+  });
+}
+
+</script></body>
 </html>
